@@ -13,7 +13,12 @@
   <link rel="canonical" href="https://aninovel.com/">
   <link rel="alternate" hreflang="ja" href="https://aninovel.com/">
   <link rel="alternate" hreflang="en" href="https://aninovel.com/en/">
-  <link rel="alternate" hreflang="x-default" href="https://aninovel.com/">
+  <!-- x-default は「日本語でも英語でもない言語の利用者」に見せる版。
+       2026-12-01: 日本語から英語へ変えた。ドイツ語圏などの検索利用者に
+       読めない日本語ページが案内されていたため。日本語話者は上の
+       hreflang="ja" で日本語ページへ案内されるので国内の見え方は変わらない。
+       functions/_middleware.js の sitemapXml / page の向きと揃えること。 -->
+  <link rel="alternate" hreflang="x-default" href="https://aninovel.com/en/">
   <link rel="manifest" href="./manifest.json">
     <!-- 2026-10-22: 英語モードでは英語の manifest に差し替える。
          インストールしたアプリの窓の題は manifest の name から来るので、

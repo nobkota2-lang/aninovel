@@ -431,7 +431,12 @@ async function sitemapXml(env) {
 
   // 日英の対応を sitemap 側でも伝える。ページの <head> にも入れてあるが、
   // sitemap に置くと検索側の多言語の検出が確実になる。
-  // x-default は原文(日本語)を指す。
+  // x-default は「日本語でも英語でもない言語の利用者」に見せる版。
+  // 2026-12-01: ここは日本語を指していた。そのためドイツ語圏・スペイン語圏
+  //   などの検索利用者に、読めない日本語ページが案内されていた。英語へ変える。
+  //   日本語話者は hreflang="ja" で日本語ページへ案内されるので、
+  //   国内の見え方は変わらない。
+  //   3箇所(sitemapXml / enMirror / page)で同じ向きに揃えること。
   const jaToEn = {};
   for (const k of Object.keys(EN_MIRROR)) {
     const ja = EN_MIRROR[k].jaUrl;
@@ -441,7 +446,7 @@ async function sitemapXml(env) {
     return [
       '    <xhtml:link rel="alternate" hreflang="ja" href="' + xmlEsc(jaUrl) + '"/>',
       '    <xhtml:link rel="alternate" hreflang="en" href="' + xmlEsc(enUrl) + '"/>',
-      '    <xhtml:link rel="alternate" hreflang="x-default" href="' + xmlEsc(jaUrl) + '"/>',
+      '    <xhtml:link rel="alternate" hreflang="x-default" href="' + xmlEsc(enUrl) + '"/>',
     ];
   }
 
@@ -651,7 +656,8 @@ async function workCard(context, workId, url, lang) {
         el.append(
           '\n<link rel="alternate" hreflang="ja" href="' + attrSafe(altJa) + '">'
           + '\n<link rel="alternate" hreflang="en" href="' + attrSafe(altEn) + '">'
-          + '\n<link rel="alternate" hreflang="x-default" href="' + attrSafe(altJa) + '">\n',
+          // x-default は英語を指す(2026-12-01)。理由は sitemapXml の注記を参照。
+          + '\n<link rel="alternate" hreflang="x-default" href="' + attrSafe(altEn) + '">\n',
           { html: true });
       }
     })
@@ -810,13 +816,13 @@ function page(opts) {
 
   // hreflang。同じ中身の別言語版がどこにあるかを検索エンジンに伝える。
   // これが無いと、日英が重複した別々のページと見なされかねない。
-  // x-default は、どの言語でもない利用者に見せる版。作者が日本の方なので
-  // 日本語を既定にしている。
+  // x-default は、どの言語でもない利用者に見せる版。2026-12-01 に日本語から
+  // 英語へ変えた。理由は sitemapXml の注記を参照。
   let alt = '';
   if (opts.altJa && opts.altEn) {
     alt = '<link rel="alternate" hreflang="ja" href="' + htmlEsc(opts.altJa) + '">\n'
         + '<link rel="alternate" hreflang="en" href="' + htmlEsc(opts.altEn) + '">\n'
-        + '<link rel="alternate" hreflang="x-default" href="' + htmlEsc(opts.altJa) + '">\n';
+        + '<link rel="alternate" hreflang="x-default" href="' + htmlEsc(opts.altEn) + '">\n';
   }
 
   return '<!DOCTYPE html>\n<html lang="' + (en ? 'en' : 'ja') + '">\n<head>\n'
@@ -1572,8 +1578,9 @@ async function enMirror(context, conf) {
     .on('link[rel="canonical"]', {
       element(el) { el.setAttribute('href', attrSafe(conf.url)); },
     })
-    // hreflang は元の HTML が ja=/ , en=/en/ , x-default=/ を持っている。
+    // hreflang は元の HTML が ja=/ , en=/en/ , x-default=/en/ を持っている。
     // / から見ても /en/ から見ても正しい組なので触らない。
+    // x-default を変えるときは index.html 側を直すこと(2026-12-01 に英語へ)。
     .on('a[href]', {
       element(el) {
         const h = el.getAttribute('href');
