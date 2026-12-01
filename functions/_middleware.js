@@ -143,6 +143,18 @@ export async function onRequest(context) {
       }
     } catch (e) { console.warn('[middleware] langSwap:', e); }
 
+    // 改題で変わったURLは、新しいURLへ 301 で送る。
+    // enMirror より前に置くこと。/en/works/<旧slug> も拾う必要がある。
+    try {
+      const old = introRoute(url.pathname);
+      if (old && old.slug && Object.prototype.hasOwnProperty.call(RENAMED_SLUGS, old.slug)) {
+        const to = (old.lang === 'en' ? '/en/works/' : '/works/') + RENAMED_SLUGS[old.slug];
+        return new Response(null, { status: 301, headers: {
+          Location: to + (url.search || ''),
+          'Cache-Control': 'public, max-age=3600' } });
+      }
+    } catch (e) { console.warn('[middleware] renamed slug:', e); }
+
     // 作品紹介。日本語は /works/、英語は /en/works/。
     // 英訳はあるのに英語のURLが無く、英語圏の検索に一切出ていなかった。
     // 英語の入口。/en/ は日本語トップそのものを英語で出す。
@@ -653,6 +665,21 @@ async function workCard(context, workId, url, lang) {
   h.set('Vary', 'User-Agent');
   return new Response(out.body, { status: out.status, statusText: out.statusText, headers: h });
 }
+
+/* 改題でURLが変わった紹介ページの対応表。
+ *
+ * 2026-12-01: 『10階から飛び降りるビジネスウーマン』が
+ *   『アイミーの未来スコープ 第1話「十階から落ちる女」』に改題され、
+ *   slug を future-scope-01-tenth-floor に変えた。旧URLを 404 のままに
+ *   すると、どこかに貼られた古いリンクが切れ、検索エンジンにも 404 を
+ *   記録される。301 で新しいURLへ送る。
+ *
+ *   ここに書くのは「旧 slug → 新 slug」の対だけ。言語は呼ぶ側が付ける。
+ *   作品名を変えて slug も変えたときは、必ずここに1行足すこと。
+ */
+const RENAMED_SLUGS = {
+  'jukkai-kara-tobioriru-businesswoman': 'future-scope-01-tenth-floor',
+};
 
 /* =====================================================================
  * 作品紹介ページ  /works/  と  /works/<slug>
