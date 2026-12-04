@@ -58,7 +58,7 @@
     <script src="js/auth-token.js"></script>
     <script>
       // ビルド識別: DevToolsコンソールに出るこのメッセージで最新版かチェック可能
-      window.__ANINOVEL_BUILD__='2026-06-06_fonts_tts_i18n_v25';window.__ANINOVEL_VER__='v199_no_mochiko';console.info('[AniNovel] VER=v29_names_narrator_gendertts');
+      window.__ANINOVEL_BUILD__='2026-06-06_fonts_tts_i18n_v25';window.__ANINOVEL_VER__='v201_home_logo';console.info('[AniNovel] VER=v29_names_narrator_gendertts');
       console.info('%c[Aninovel] build='+window.__ANINOVEL_BUILD__,'color:#6366F1;font-weight:bold');
       // PWA Service Worker 登録 (キャッシュ戦略はsw.jsで定義)
       if('serviceWorker' in navigator){
@@ -221,6 +221,7 @@ button.author-more-btn{display:none}.toolbar.author-mode{background:var(--bg-too
 .tts-highlight{background:linear-gradient(90deg,rgba(99,102,241,.12),rgba(139,92,246,.08));border-radius:6px;outline:1px solid rgba(99,102,241,.3)}
 @keyframes tts-narr-pulse{0%,100%{background:linear-gradient(90deg,rgba(99,102,241,.10),rgba(139,92,246,.06));box-shadow:inset 0 0 0 1px rgba(99,102,241,.25)}50%{background:linear-gradient(90deg,rgba(99,102,241,.22),rgba(139,92,246,.18));box-shadow:inset 0 0 0 2px rgba(99,102,241,.55)}}
 .citem.tts-highlight.tts-narr-active{animation:tts-narr-pulse 0.9s ease-in-out infinite;border-radius:8px}
+.tb-home-logo{display:flex;align-items:center;flex:0 0 auto;text-decoration:none}.tb-home-logo img{height:24px;width:auto;display:block}@media(max-width:600px){.tb-home-logo img{height:18px}}
 .tts-bar{position:fixed;bottom:0;left:0;right:0;background:var(--bg-toolbar);color:#e8e0d8;padding:10px 20px;display:flex;align-items:center;gap:14px;z-index:200;border-top:2px solid #6366F1;box-shadow:0 -4px 24px rgba(0,0,0,.35);flex-wrap:wrap}
 .tts-bar button{background:none;border:1px solid rgba(255,255,255,.2);color:#e8e0d8;border-radius:6px;padding:5px 12px;font-size:14px;cursor:pointer;transition:background .15s}.tts-bar button:hover{background:rgba(255,255,255,.1)}
 .tts-bar button.tts-active,.tts-bar-btn.tts-active,.btn-icon.tts-active{background:#6366F1!important;border-color:#6366F1!important;color:#fff!important}
@@ -3678,6 +3679,9 @@ async function generateVoices(){
   ql.push('');
   ql.push(_en?'Whichever you pick, the audio stays in this browser until you publish it.'
              :'どちらを選んでも、作った音声は 📢 上書き公開 を押すまでこのブラウザの中だけに残ります。');
+  // VOICEVOX の声には、使うときのクレジット表記が要る。作る前に確かめられるようにする。
+  ql.push(_en?'Each voice requires a credit. The credits for the voices used are shown on screen during playback (ⓒ Credits).'
+             :'声ごとにクレジット表記が必要です。使った声のクレジットは、読み上げ中の画面に自動で表示されます(ⓒ クレジット)。');
 
   var qb=[];
   if(vvOk){
@@ -3688,16 +3692,26 @@ async function generateVoices(){
     qb.push({key:'en',primary:true,label:_en?'Make the English audio':'英語の音声をつくる'});
     if(hc&&hc.reason==='cors')qb.push({key:'vvhelp',label:_en?'Fix VOICEVOX':'VOICEVOXの設定を直す'});
   }
+  qb.push({key:'credit',label:_en?'ⓒ Credits':'ⓒ クレジット'});
   qb.push({key:null,label:_en?'Cancel':'やめる'});
   var pick=await _askChoice(_en?'Make the audio':'音声をつくる',ql,qb);
   /* i18n-ok:end */
 
   if(pick==='vvhelp'){ try{_showVoicevoxCorsHelp('http://localhost:50021');}catch(e){} return; }
+  // クレジットを別タブで開き、選択画面に戻る
+  if(pick==='credit'){ try{window.open('/legal/credits.html','_blank','noopener');}catch(e){} return generateVoices(); }
   var doEn=(pick==='both'||pick==='en');
   var doJa=(pick==='both'||pick==='ja');
   if(!doEn&&!doJa)return;
 
   var pg=_showProgress('🎤 音声生成中');
+  try{
+    var _cl=document.createElement('a');
+    _cl.href='/legal/credits.html';_cl.target='_blank';_cl.rel='noopener';
+    _cl.textContent=_en?'ⓒ Voice credits':'ⓒ 音声のクレジット';
+    _cl.style.cssText='display:inline-block;margin-top:6px;font-size:11px;color:var(--accent,#6366F1)';
+    pg.appendChild(_cl);
+  }catch(e){}
   var rEn={generated:0,cached:0,failed:0,total:0},rJa={generated:0,cached:0,failed:0,total:0};
   try{
     if(doEn){
@@ -3719,6 +3733,8 @@ async function generateVoices(){
   lines.push('');
   lines.push(_en?'These are stored in this browser only. Press 📢 Publish to send them to the server.'
                 :'ここまでは、このブラウザの中だけに保存されています。サーバーへ送るには 📢 上書き公開 を押してください。');
+  if(doJa)lines.push(_en?'The VOICEVOX credits are shown automatically during playback. Full list: aninovel.com/legal/credits.html'
+                        :'VOICEVOX のクレジットは読み上げ中の画面に自動で表示されます。一覧: aninovel.com/legal/credits.html');
   /* i18n-ok:end */
   alert(lines.join('\n'));
 }
@@ -6520,7 +6536,7 @@ function renderReader(){var pc=getPC(),tp=getTP(),isV=state.displaySettings.orie
   // 👥 を見せる相手: この作品の作者本人とオーナー。
   // すでに作者モードで開けている人は、経路に関わらず必ず見せる
   // (編集用のボタンが出ているのに登場人物だけ出ない、を防ぐ)。
-  var _showChars=_mayAuthor||state.isAuthorMode;var h='<div style="display:flex;flex-direction:column;height:100vh;height:100dvh" class="'+(state.fullscreen?'fullscreen-mode':'')+'">';h+='<div class="toolbar '+(state.isAuthorMode?'author-mode':'')+'"><div style="display:flex;align-items:center;gap:12px;min-width:0"><button onclick="goHome()" class="btn-icon" title="ホーム">←</button><h2 translate="no" class="font-serif-jp" style="font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'+_font(state.displaySettings.font)+'">'+esc(_ntitle())+'</h2>'+(state.isAuthorMode?'<button onclick="state.metaEditOpen=true;render()" class="btn-icon" title="小説情報" style="font-size:13px">📝</button>':'')+'</div><div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end;min-width:0">';if(state.isAuthorMode){h+='<span class="tb-pc"><button onclick="saveData()" class="btn" style="background:#059669;color:#fff;padding:6px 12px;font-size:12px;border-radius:6px">💾 保存</button></span><button onclick="saveData()" class="btn-icon tb-mobi" title="保存" style="background:#059669;color:#fff;border-radius:6px">💾</button>';h+='<span class="tb-fold">';if(_workParam&&_workParam.indexOf('draft_')===0){
+  var _showChars=_mayAuthor||state.isAuthorMode;var h='<div style="display:flex;flex-direction:column;height:100vh;height:100dvh" class="'+(state.fullscreen?'fullscreen-mode':'')+'">';h+='<div class="toolbar '+(state.isAuthorMode?'author-mode':'')+'"><div style="display:flex;align-items:center;gap:12px;min-width:0"><button onclick="goHome()" class="btn-icon" title="ホーム">←</button><a href="/" class="tb-home-logo" title="'+(state.lang==='en'?'Back to the top page':'トップページへ')+'"><img src="/images/brand/aninovel-logo-white.png" width="117" height="24" alt="'+(state.lang==='en'?'AniNovel':'アニノベル')+'"></a><h2 translate="no" class="font-serif-jp" style="font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'+_font(state.displaySettings.font)+'">'+esc(_ntitle())+'</h2>'+(state.isAuthorMode?'<button onclick="state.metaEditOpen=true;render()" class="btn-icon" title="小説情報" style="font-size:13px">📝</button>':'')+'</div><div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end;min-width:0">';if(state.isAuthorMode){h+='<span class="tb-pc"><button onclick="saveData()" class="btn" style="background:#059669;color:#fff;padding:6px 12px;font-size:12px;border-radius:6px">💾 保存</button></span><button onclick="saveData()" class="btn-icon tb-mobi" title="保存" style="background:#059669;color:#fff;border-radius:6px">💾</button>';h+='<span class="tb-fold">';if(_workParam&&_workParam.indexOf('draft_')===0){
       // 下書きは「公開」ではなく「公開の依頼」。押しただけでは公開されない。
       var _ds=state._draftStatus||'draft';
       var _dp=!!state._draftPending;

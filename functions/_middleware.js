@@ -809,6 +809,10 @@ ul.plain .by{color:var(--muted);font-weight:400;font-size:.88rem}
 .lead{font-size:1.05rem;margin:0 0 22px}
 .list p.ex{margin:0;font-size:.92rem;color:var(--muted)}
 .foot{margin-top:40px;font-size:.86rem;color:var(--muted);text-align:center}
+.site-bar{background:#1B257B;height:52px;padding:0 20px;display:flex;align-items:center;
+  box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.site-bar a{display:flex;align-items:center;text-decoration:none}
+.site-bar img{height:28px;width:auto;display:block}
 `.trim();
 
 function page(opts) {
@@ -846,7 +850,11 @@ function page(opts) {
     + '<meta name="twitter:description" content="' + htmlEsc(opts.desc) + '">\n'
     + '<meta name="twitter:image" content="' + SITE + '/og-image.png">\n'
     + '<style>' + PAGE_CSS + '</style>\n'
-    + '</head>\n<body>\n<div class="wrap">\n' + opts.body + '\n</div>\n</body>\n</html>\n';
+    + '</head>\n<body>\n'
+    // どのページからでもトップへ戻れるよう、左上にロゴを置く
+    + '<header class="site-bar"><a href="' + (en ? '/en/' : '/') + '" title="' + (en ? 'Back to the top page' : 'トップページへ') + '">'
+    + '<img src="/images/brand/aninovel-logo-white.png" width="137" height="28" alt="' + (en ? 'AniNovel' : 'アニノベル') + '"></a></header>\n'
+    + '<div class="wrap">\n' + opts.body + '\n</div>\n</body>\n</html>\n';
 }
 
 /** 画面に出す文言。日英で持ち替える。 */

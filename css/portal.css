@@ -529,7 +529,7 @@ body .work-card:hover{transform:none !important;box-shadow:none !important}
 .work-card .card-stats{margin:2px 0 0}
 body .work-card .phase1-read-time-badge{background:none;color:var(--text-muted);padding:0;margin:0;font-weight:500;font-size:12.5px}
 body .work-card .card-description{font-size:13px;line-height:1.65;-webkit-line-clamp:3;margin:0}
-#aozora-grid .work-card .card-description{display:none}
+/* 青空文庫の作品も概要を出す(以前は非表示にしていた) 2026-12-04 */
 .work-card .card-footer{border-top:none;padding-top:0;justify-content:flex-start}
 .work-card .card-footer > span{display:none}
 .work-card .vote-btn{border:none;background:transparent;color:var(--brand-orange-text);padding:8px 10px;margin-left:-10px;min-height:40px}
