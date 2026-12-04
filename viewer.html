@@ -58,7 +58,7 @@
     <script src="js/auth-token.js"></script>
     <script>
       // ビルド識別: DevToolsコンソールに出るこのメッセージで最新版かチェック可能
-      window.__ANINOVEL_BUILD__='2026-06-06_fonts_tts_i18n_v25';window.__ANINOVEL_VER__='v196_palette_v4a';console.info('[AniNovel] VER=v29_names_narrator_gendertts');
+      window.__ANINOVEL_BUILD__='2026-06-06_fonts_tts_i18n_v25';window.__ANINOVEL_VER__='v197_vv_credit';console.info('[AniNovel] VER=v29_names_narrator_gendertts');
       console.info('%c[Aninovel] build='+window.__ANINOVEL_BUILD__,'color:#6366F1;font-weight:bold');
       // PWA Service Worker 登録 (キャッシュ戦略はsw.jsで定義)
       if('serviceWorker' in navigator){
@@ -4256,6 +4256,42 @@ function setTTSRate(v){
     setTimeout(function(){if(state.tts.active&&!state.tts.paused)_drainQueue();},100);
   }
 }
+// ===== 音声クレジット (v197) =====
+// VOICEVOX の各音声ライブラリは、生成音声を使うときに「VOICEVOX:キャラ名」の
+// 表記を求めている。音が鳴っている間ずっと見える読み上げバーに、その作品で
+// 使っている声のクレジットを出す。一覧は /legal/credits.html にもある。
+// 表記はライブラリ側の指定どおり(訳さない)。もち子さんだけ CV 併記が必須。
+var _VV_CREDIT_SPECIAL={'もち子さん':'VOICEVOX:もち子(cv 明日葉よもぎ)'};
+function _vvBaseJa(id){
+  var n=null;
+  try{_VV_SPEAKERS.forEach(function(g){g.items.forEach(function(it){if(it[0]===id)n=it[1];});});}catch(e){}
+  if(!n){try{['male','female'].forEach(function(k){(_VV_POOL[k]||[]).forEach(function(x){if(x.id===id)n=x.n;});});}catch(e){}}
+  if(!n)return null;
+  return n.replace(/[（(].*$/,'').trim();
+}
+function _vvCreditFor(id){var b=_vvBaseJa(id);if(!b)return null;return _VV_CREDIT_SPECIAL[b]||('VOICEVOX:'+b);}
+var _vvCreditCache=null;
+function _vvCreditList(){
+  if(state.lang==='en')return [];
+  // 事前生成音声(VOICEVOX)がある台詞だけを数える。標準音声(Web Speech)は対象外
+  var src=_audioSourcesJa||_audioSources||{};
+  var nSrc=Object.keys(src).length;
+  if(!nSrc)return [];
+  var key=(typeof _currentWorkId==='function'?_currentWorkId():'')+'|'+state.content.length+'|'+state.characters.length+'|'+nSrc;
+  if(_vvCreditCache&&_vvCreditCache.k===key)return _vvCreditCache.v;
+  var seenC={},seen={},out=[];
+  (state.content||[]).forEach(function(it){
+    if(!it||!it.text||!src[it.id])return;
+    var cid=it.characterId||'narrator';
+    if(seenC[cid])return;seenC[cid]=1;
+    var ch=(state.characters||[]).find(function(c){return c.id===cid;})||(cid==='narrator'?{id:'narrator',gender:'male'}:null);
+    var sp;try{sp=_voicevoxSpeakerFor(ch);}catch(e){return;}
+    var cr=_vvCreditFor(sp);
+    if(cr&&!seen[cr]){seen[cr]=1;out.push(cr);}
+  });
+  _vvCreditCache={k:key,v:out};
+  return out;
+}
 function renderTTSBar(){
   if(!state.tts.active)return'';
   var r=state.tts.rate;
@@ -4267,6 +4303,7 @@ function renderTTSBar(){
   return'<div class="tts-bar" id="tts-bar">'+
     '<span style="font-size:16px">🔊</span>'+
     '<span class="tts-label" style="opacity:.55;font-size:11px;border:1px solid currentColor;border-radius:9px;padding:1px 7px" title="'+esc(_synth.t)+'">'+esc(_synth.s)+'</span>'+
+    (function(){var _cr=_vvCreditList();if(!_cr.length)return'';var _t=_cr.join('、');return'<a href="/legal/credits.html" target="_blank" rel="noopener" class="tts-label tts-credit" title="'+esc(_t)+'" style="order:99;flex-basis:100%;font-size:11px;opacity:.7;color:inherit;text-decoration:none;line-height:1.5">'+esc((state.lang==='en'?'Voices: ':'音声：')+_t)+'</a>';})()+
     '<button onclick="pauseTTS()" class="tts-bar-btn tts-pause-btn'+(state.tts.paused?'':' tts-active')+'" style="min-width:80px">'+(state.tts.paused?'▶ 再生':'⏸ 一時停止')+'</button>'+
     '<button onclick="stopTTS()" class="tts-bar-btn" title="停止">⏹ 停止</button>'+
     '<span class="tts-label">速度: <strong id="tts-rate-disp">'+r.toFixed(1)+'x</strong></span>'+

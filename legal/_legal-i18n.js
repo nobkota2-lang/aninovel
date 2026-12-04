@@ -32,6 +32,7 @@
     '特商法表記': 'Commercial Disclosure',
     '著作権窓口': 'Copyright Contact',
     'アクセシビリティ': 'Accessibility',
+    'クレジット': 'Credits',
     'トップに戻る': 'Back to top',
     '作品': 'Works',
     '作品を書く方へ': 'For writers',
@@ -45,6 +46,7 @@
     'tokushoho': 'Commercial Disclosure | AniNovel',
     'dmca': 'Copyright Contact | AniNovel',
     'accessibility': 'Accessibility Statement | AniNovel',
+    'credits': 'Credits | AniNovel',
     'guide': 'How to read | AniNovel'
   };
 
