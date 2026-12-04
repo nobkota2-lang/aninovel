@@ -79,6 +79,14 @@
     var links = document.querySelectorAll('.legal-header a, .legal-footer a, .legal-header .logo');
     for (var j = 0; j < links.length; j++) {
       var a = links[j];
+      // ロゴが画像のときは文字を書き換えない(画像が消える)。代替テキストだけ切り替える。
+      var img = a.querySelector('img');
+      if (img) {
+        if (!img.hasAttribute('data-ja')) img.setAttribute('data-ja', img.getAttribute('alt') || '');
+        var aj = img.getAttribute('data-ja');
+        img.setAttribute('alt', (en && NAV[aj]) ? NAV[aj] : aj);
+        continue;
+      }
       if (!a.hasAttribute('data-ja')) a.setAttribute('data-ja', a.textContent.trim());
       var ja = a.getAttribute('data-ja');
       a.textContent = (en && NAV[ja]) ? NAV[ja] : ja;

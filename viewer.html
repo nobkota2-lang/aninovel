@@ -58,7 +58,7 @@
     <script src="js/auth-token.js"></script>
     <script>
       // ビルド識別: DevToolsコンソールに出るこのメッセージで最新版かチェック可能
-      window.__ANINOVEL_BUILD__='2026-06-06_fonts_tts_i18n_v25';window.__ANINOVEL_VER__='v197_vv_credit';console.info('[AniNovel] VER=v29_names_narrator_gendertts');
+      window.__ANINOVEL_BUILD__='2026-06-06_fonts_tts_i18n_v25';window.__ANINOVEL_VER__='v199_no_mochiko';console.info('[AniNovel] VER=v29_names_narrator_gendertts');
       console.info('%c[Aninovel] build='+window.__ANINOVEL_BUILD__,'color:#6366F1;font-weight:bold');
       // PWA Service Worker 登録 (キャッシュ戦略はsw.jsで定義)
       if('serviceWorker' in navigator){
@@ -2823,7 +2823,7 @@ function _buildAudioSources(){
   var serverP=(wid&&wid.indexOf('pub_')===0)
     ?fetch('/api/audio/'+encodeURIComponent(wid)).then(function(r){return r.ok?r.json():{items:{}};}).catch(function(){return {items:{}};})
     :Promise.resolve({items:{}});
-  serverP=serverP.then(function(m){ _audioSignSet(m&&m.sign); return m; });
+  serverP=serverP.then(function(m){ _audioSignSet(m&&m.sign); _audioRestricted=!!(m&&m.restricted==='ja'); return m; });
   return Promise.all([serverP].concat(relIds.map(function(w){return _idbKeysByWork(w).catch(function(){return [];});}))).then(function(results){
     var serverManifest=results[0]||{items:{}};
     var lists=results.slice(1);
@@ -3069,15 +3069,17 @@ var _VV_POOL={
     {id:10,n:'雨晴はう',a:'20-30s'},   {id:9,n:'波音リツ',a:'20-30s'},
     {id:65,n:'波音リツ(クイーン)',a:'40-60s'},{id:14,n:'冥鳴ひまり',a:'MSchool'},
     {id:16,n:'九州そら',a:'20-30s'},   {id:15,n:'九州そら(あまあま)',a:'ESchool'},
-    {id:20,n:'もち子さん',a:'20-30s'}, {id:80,n:'もち子さん(のんびり)',a:'40-60s'},
     {id:23,n:'WhiteCUL',a:'20-30s'},  {id:24,n:'WhiteCUL(たのしい)',a:'20-30s'},
-    {id:29,n:'No.7',a:'20-30s'},      {id:31,n:'No.7(読み聞かせ)',a:'40-60s'},
     {id:43,n:'櫻歌ミコ',a:'MSchool'},  {id:46,n:'小夜/SAYO',a:'MSchool'},
     {id:54,n:'春歌ナナ',a:'20-30s'},   {id:55,n:'猫使アル',a:'MSchool'},
     {id:67,n:'栗田まろん',a:'ESchool'},{id:74,n:'琴詠ニア',a:'20-30s'}
   ]
 };
 var _vvAssigned={};   // その場で決めた声を覚えて、重複を避ける
+// 使わない声(2026-12)。既に人物へ指定してあっても、自動の割り当てに切り替えて避ける。
+//   No.7      … 個人の商用利用に事前確認が要る。29=ノーマル 30=アナウンス 31=読み聞かせ
+//   もち子さん … 音声作品等には使えない条件がある。20=ノーマル 66=セクシー/あん子 77=泣き 78=怒り 79=喜び 80=のんびり
+var _VV_BANNED={29:1,30:1,31:1,20:1,66:1,77:1,78:1,79:1,80:1};
 var _vvUseCache=null; // 既存の音声で実際に使われている話者(人物ID→speaker)
 // 既に生成済みの音声から、その人物に使われている話者を拾う。
 // 一度だけ調べてキャッシュする(同期で呼ばれるので事前に読み込んでおく)。
@@ -3134,14 +3136,14 @@ async function _vvScanExisting(){
 }
 function _voicevoxSpeakerFor(ch){
   if(!ch)return _VOICEVOX_DEFAULTS.neutral;
-  if(typeof ch.voicevoxSpeaker==='number')return ch.voicevoxSpeaker;   // 手動指定が最優先
+  if(typeof ch.voicevoxSpeaker==='number'&&!_VV_BANNED[ch.voicevoxSpeaker])return ch.voicevoxSpeaker;   // 手動指定が最優先(使わない声は除く)
   var want=(ch.gender==='female')?'female':'male';
   // ナレーターは作者の性別に従い、落ち着いた読み聞かせ向きの声を使う。
   // この声は**語り手専用**として、他の人物には割り当てない。
   var narId=null;
   try{
     var ag=(typeof _authorGender==='function')?_authorGender():'male';
-    narId=(ag==='female')?31:13;           // No.7(読み聞かせ) / 青山龍星
+    narId=(ag==='female')?16:13;           // 九州そら / 青山龍星 (以前の女性用 No.7 は外した)
   }catch(e){narId=13;}
   if(ch.id==='narrator'){_vvAssigned[ch.id]=narId;return narId;}
   var pool=_VV_POOL[want]||_VV_POOL.male;
@@ -3157,6 +3159,7 @@ function _voicevoxSpeakerFor(ch){
   // 声が変わるとハッシュも変わり、その人物の台詞を全部作り直すことになる。
   // 台詞の多い人物(猫の「吾輩」は地の文1,561件)ほど作り直しの代償が大きい。
   var keep=_vvInUse(ch.id);
+  if(keep!=null&&_VV_BANNED[keep])keep=null;   // 使わない声で作ってあった人物は作り直す
   if(keep!=null){_vvAssigned[ch.id]=keep;return keep;}
   var used={};
   if(narId!=null)used[narId]=1;            // 語り手の声は予約済み
@@ -3180,7 +3183,7 @@ function _voicevoxSpeakerFor(ch){
   var fb=list[h%list.length];_vvAssigned[ch.id]=fb;return fb;
 }
 var _VV_SPEAKERS=[
-  {g:'女性',gEn:'Female',items:[[2,'四国めたん'],[0,'四国めたん（あまあま）'],[6,'四国めたん（ツンツン）'],[4,'四国めたん（セクシー）'],[8,'春日部つむぎ'],[10,'雨晴はう'],[9,'波音リツ'],[14,'冥鳴ひまり'],[16,'九州そら'],[20,'もち子さん'],[23,'WhiteCUL'],[29,'No.7'],[43,'櫻歌ミコ'],[46,'小夜/SAYO'],[54,'春歌ナナ'],[55,'猫使アル'],[67,'栗田まろん'],[74,'琴詠ニア']]},
+  {g:'女性',gEn:'Female',items:[[2,'四国めたん'],[0,'四国めたん（あまあま）'],[6,'四国めたん（ツンツン）'],[4,'四国めたん（セクシー）'],[8,'春日部つむぎ'],[10,'雨晴はう'],[9,'波音リツ'],[14,'冥鳴ひまり'],[16,'九州そら'],[23,'WhiteCUL'],[43,'櫻歌ミコ'],[46,'小夜/SAYO'],[54,'春歌ナナ'],[55,'猫使アル'],[67,'栗田まろん'],[74,'琴詠ニア']]},
   {g:'中性',gEn:'Neutral',items:[[3,'ずんだもん'],[1,'ずんだもん（あまあま）'],[7,'ずんだもん（ツンツン）'],[75,'ずんだもん（ヘロヘロ）']]},
   {g:'男性',gEn:'Male',items:[[13,'青山龍星'],[11,'玄野武宏'],[12,'白上虎太郎'],[21,'剣崎雌雄'],[42,'ちび式じい'],[52,'雀松朱司'],[53,'麒ヶ島宗麟'],[81,'青山龍星（熱血）']]}
 ];
@@ -4271,6 +4274,8 @@ function _vvBaseJa(id){
 }
 function _vvCreditFor(id){var b=_vvBaseJa(id);if(!b)return null;return _VV_CREDIT_SPECIAL[b]||('VOICEVOX:'+b);}
 var _vvCreditCache=null;
+// サーバーの日本語音声が限定公開で伏せられているか(functions/_audiogate.js)
+var _audioRestricted=false;
 function _vvCreditList(){
   if(state.lang==='en')return [];
   // 事前生成音声(VOICEVOX)がある台詞だけを数える。標準音声(Web Speech)は対象外
@@ -4303,9 +4308,15 @@ function renderTTSBar(){
   return'<div class="tts-bar" id="tts-bar">'+
     '<span style="font-size:16px">🔊</span>'+
     '<span class="tts-label" style="opacity:.55;font-size:11px;border:1px solid currentColor;border-radius:9px;padding:1px 7px" title="'+esc(_synth.t)+'">'+esc(_synth.s)+'</span>'+
+    (function(){
+      // 限定公開中で、手元にも事前生成音声が無い読者には、その旨を出す
+      if(state.lang==='en'||!_audioRestricted||_vvCreditList().length)return'';
+      return'<span class="tts-label" style="order:99;flex-basis:100%;font-size:11px;opacity:.7;line-height:1.5">高品質音声は準備中のため、端末の標準音声で読み上げています。</span>';
+    })()+
     (function(){var _cr=_vvCreditList();if(!_cr.length)return'';var _t=_cr.join('、');return'<a href="/legal/credits.html" target="_blank" rel="noopener" class="tts-label tts-credit" title="'+esc(_t)+'" style="order:99;flex-basis:100%;font-size:11px;opacity:.7;color:inherit;text-decoration:none;line-height:1.5">'+esc((state.lang==='en'?'Voices: ':'音声：')+_t)+'</a>';})()+
     '<button onclick="pauseTTS()" class="tts-bar-btn tts-pause-btn'+(state.tts.paused?'':' tts-active')+'" style="min-width:80px">'+(state.tts.paused?'▶ 再生':'⏸ 一時停止')+'</button>'+
     '<button onclick="stopTTS()" class="tts-bar-btn" title="停止">⏹ 停止</button>'+
+    (_vvCreditList().length?'<a href="/legal/credits.html" target="_blank" rel="noopener" class="tts-bar-btn" title="音声のクレジットを見る" style="text-decoration:none;display:inline-flex;align-items:center">ⓒ クレジット</a>':'')+
     '<span class="tts-label">速度: <strong id="tts-rate-disp">'+r.toFixed(1)+'x</strong></span>'+
     '<input type="range" min="0.5" max="2" step="0.1" value="'+r+'" oninput="setTTSRate(this.value)" style="width:120px;accent-color:#6366F1;padding:0;border:none;background:transparent">'+
     '<span class="tts-label" style="opacity:.5">0.5x ─ 2x</span>'+

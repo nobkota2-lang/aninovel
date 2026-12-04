@@ -36,6 +36,7 @@
 // R2のキーは pubId + '/' + [lang + '/'] + itemId なので、'/' を含まないことだけが要件。
 import { requireWrite } from '../../_auth.js';
 import { signWork, verifyWork, SIGN_TTL_MS } from '../../_sign.js';
+import { canHearJa } from '../../_audiogate.js';
 
 const ID_RE = /^(?:pub_[A-Za-z0-9_]{1,80}|[A-Za-z][A-Za-z0-9_-]{0,99})$/;
 const ITEM_RE = /^[A-Za-z0-9_\-]{1,120}$/;
@@ -114,10 +115,15 @@ export async function onRequestGet(context) {
   const pubId = parts[0];
   if (!pubId || !ID_RE.test(pubId)) return json({ error: 'invalid work id' }, 400);
 
+  // 日本語の事前生成音声(VOICEVOX)を渡してよい相手か。
+  // 許可が出るまで限定公開にする(functions/_audiogate.js)。英語は対象外。
+  const gate = await canHearJa(context);
+
   // GET /api/audio/{pubId} — 音声マニフェスト
   if (parts.length === 1) {
     const items = {};
     const itemsEn = {};
+    let restrictedJa = 0;   // 限定公開で伏せた日本語の件数
     let cursor;
     do {
       // customMetadata を含めて一覧する。ここにハッシュ(本文+話者)が入っている。
@@ -133,7 +139,8 @@ export async function onRequestGet(context) {
         const h = obj.customMetadata && obj.customMetadata.hash;
         const entry = h ? { hash: h } : {};
         if (p.lang === 'en') itemsEn[p.itemId] = entry;
-        else items[p.itemId] = entry;
+        else if (gate.ok) items[p.itemId] = entry;
+        else restrictedJa++;
       }
       cursor = listed.truncated ? listed.cursor : null;
     } while (cursor);
@@ -141,7 +148,13 @@ export async function onRequestGet(context) {
     // 取得のための往復を増やさないよう、マニフェストに載せる。
     const sign = await signWork(context.env, pubId, SIGN_TTL_MS);
     // items は従来どおり日本語。古いビューアは itemsEn を見ないので影響しない。
-    return json({ workId: pubId, items: items, itemsEn: itemsEn, sign: sign, ttl: SIGN_TTL_MS });
+    const out = { workId: pubId, items: items, itemsEn: itemsEn, sign: sign, ttl: SIGN_TTL_MS };
+    // 伏せたことをビューアに伝える(「準備中」と表示するため)。件数は返さない。
+    if (restrictedJa) out.restricted = 'ja';
+    const res = json(out);
+    // ログイン状態やパスで中身が変わるので、共有キャッシュに載せない
+    res.headers.set('Vary', 'Cookie');
+    return res;
   }
 
   // GET /api/audio/{pubId}?sign=1 — 署名だけ取り直す(期限切れ前の更新用)
@@ -154,6 +167,12 @@ export async function onRequestGet(context) {
     const itemId = (parts.length === 3) ? parts[2] : parts[1];
     if (!LANGS.includes(lang)) return json({ error: 'invalid lang' }, 400);
     if (!ITEM_RE.test(itemId)) return json({ error: 'invalid item id' }, 400);
+    if (lang === 'ja' && !gate.ok) {
+      return json({
+        error: 'audio_restricted',
+        message: 'この音声は現在、限定公開中です。',
+      }, 403);
+    }
     // 期限付きの署名を確かめる。AUDIO_SIGN_KEY 未設定なら素通し(従来どおり)。
     const u = new URL(context.request.url);
     const ok = await verifyWork(context.env, pubId, u.searchParams.get('e'), u.searchParams.get('s'));
@@ -171,6 +190,7 @@ export async function onRequestGet(context) {
         'Content-Type': (obj.httpMetadata && obj.httpMetadata.contentType) || 'audio/wav',
         // 署名の寿命より長く持たせない(期限切れURLが中継され続けないように)
         'Cache-Control': 'private, max-age=900',
+        'Vary': 'Cookie',
       },
     });
   }

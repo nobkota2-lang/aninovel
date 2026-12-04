@@ -4,7 +4,8 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Zen Kaku Gothic New','Noto Serif JP',serif;background:var(--bg);color:var(--text);line-height:1.85;font-size:15px}
 .legal-header{background:var(--toolbar);color:#fff;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:30;box-shadow:0 2px 12px rgba(0,0,0,.15)}
-.legal-header a.logo{color:#fff;text-decoration:none;font-family:'Noto Serif JP',serif;font-size:20px;font-weight:700;letter-spacing:2px}
+.legal-header a.logo{color:#fff;text-decoration:none;font-family:'Noto Serif JP',serif;font-size:20px;font-weight:700;letter-spacing:2px;display:flex;align-items:center}
+.legal-header a.logo img{height:28px;width:auto;display:block}
 .legal-header .nav{display:flex;gap:16px;font-size:13px}
 .legal-header .nav a{color:#fff;opacity:.75;text-decoration:none}
 .legal-header .nav a:hover{opacity:1;text-decoration:underline}
