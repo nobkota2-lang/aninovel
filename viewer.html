@@ -58,7 +58,7 @@
     <script src="js/auth-token.js"></script>
     <script>
       // ビルド識別: DevToolsコンソールに出るこのメッセージで最新版かチェック可能
-      window.__ANINOVEL_BUILD__='2026-06-06_fonts_tts_i18n_v25';window.__ANINOVEL_VER__='v201_home_logo';console.info('[AniNovel] VER=v29_names_narrator_gendertts');
+      window.__ANINOVEL_BUILD__='2026-06-06_fonts_tts_i18n_v25';window.__ANINOVEL_VER__='v202_credit_refresh';console.info('[AniNovel] VER=v29_names_narrator_gendertts');
       console.info('%c[Aninovel] build='+window.__ANINOVEL_BUILD__,'color:#6366F1;font-weight:bold');
       // PWA Service Worker 登録 (キャッシュ戦略はsw.jsで定義)
       if('serviceWorker' in navigator){
@@ -3774,8 +3774,32 @@ window.generateVoicesAura=generateVoicesAura;
 window.generateVoices=generateVoices;
 window.clearGeneratedVoices=clearGeneratedVoices;
 
+// 読み上げバーを描き直す。バーは再生開始の時点で描かれるが、サーバーの
+// 音声一覧はその後に届くので、最初はクレジットが空のまま描かれてしまう。
+// 一覧が届いた後(各ブロックの読み上げ開始時)に、足りなければ描き直す。
+function _ttsBarRefresh(){
+  try{
+    var el=document.getElementById('tts-bar');
+    if(!el||!state.tts.active)return;
+    var h=renderTTSBar();if(!h)return;
+    var t=document.createElement('div');t.innerHTML=h;
+    if(t.firstElementChild)el.replaceWith(t.firstElementChild);
+  }catch(e){}
+}
+function _ttsBarCreditCheck(){
+  try{
+    var el=document.getElementById('tts-bar');
+    if(!el)return;
+    var want=_vvCreditList().length>0;
+    var has=!!el.querySelector('.tts-credit');
+    var wantNote=(state.lang!=='en'&&_audioRestricted&&!want);
+    var hasNote=el.textContent.indexOf('高品質音声は準備中')!==-1;
+    if(want!==has||wantNote!==hasNote)_ttsBarRefresh();
+  }catch(e){}
+}
 function _speakItem(item,onEnd){
   var mySession=++_speakSessionId;
+  _ttsBarCreditCheck();
   _stopAllSpeech();
   var ch=state.characters.find(function(c){return c.id===(item.characterId||'narrator')});
   state.tts.currentItemId=item.id;
