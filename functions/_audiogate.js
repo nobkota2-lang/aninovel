@@ -6,7 +6,9 @@
  * 事前生成音声を「聞いてよい人」にだけ配る。
  *
  * 聞いてよい人
- *   1) オーナー・作者としてログインしている人
+ *   1) オーナーとしてログインしている人
+ *      (作者アカウントは対象外。作者は審査で誰でもなれるので、
+ *       作者まで通すと「特定の人だけ」にならない。2026-12-08)
  *   2) 環境変数 AUDIO_ALLOW_EMAILS に書いたメールアドレスでログインしている人
  *        例: AUDIO_ALLOW_EMAILS = a@example.com,b@example.com
  *   3) 審査用パス(仮ID)を開いた人  → /api/audio-pass?code=...
@@ -105,7 +107,7 @@ export async function canHearJa(context) {
   let who = null;
   try { who = await whoAmI(context.request, env); } catch (e) { who = null; }
   if (who) {
-    if (hasRole(who, 'owner') || hasRole(who, 'author')) return { ok: true, via: 'role' };
+    if (hasRole(who, 'owner')) return { ok: true, via: 'role' };
     const em = String(who.email || '').toLowerCase();
     if (em && allowEmails(env).indexOf(em) !== -1) return { ok: true, via: 'allowlist' };
   }
