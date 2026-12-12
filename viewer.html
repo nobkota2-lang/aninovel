@@ -58,7 +58,7 @@
     <script src="js/auth-token.js"></script>
     <script>
       // ビルド識別: DevToolsコンソールに出るこのメッセージで最新版かチェック可能
-      window.__ANINOVEL_BUILD__='2026-06-06_fonts_tts_i18n_v25';window.__ANINOVEL_VER__='v203_credit_minimal';console.info('[AniNovel] VER=v29_names_narrator_gendertts');
+      window.__ANINOVEL_BUILD__='2026-06-06_fonts_tts_i18n_v25';window.__ANINOVEL_VER__='v204_aoyama_credit';console.info('[AniNovel] VER=v29_names_narrator_gendertts');
       console.info('%c[Aninovel] build='+window.__ANINOVEL_BUILD__,'color:#6366F1;font-weight:bold');
       // PWA Service Worker 登録 (キャッシュ戦略はsw.jsで定義)
       if('serviceWorker' in navigator){
@@ -3796,7 +3796,12 @@ function showVoiceCredits(){
   d.id='vv-credit-pop';
   d.style.cssText='position:fixed;right:12px;bottom:84px;z-index:10050;max-width:320px;background:var(--bg-card,#fff);color:inherit;border:1px solid rgba(128,128,128,.35);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:12px 14px;font-size:13px;line-height:1.7';
   var h='<div style="font-weight:600;margin-bottom:4px">'+(_en?'Voices used in this work':'この作品の音声')+'</div>';
-  h+=cr.length?cr.map(function(c){return '<div>'+esc(c)+'</div>';}).join(''):'<div style="opacity:.7">'+(_en?'None':'なし')+'</div>';
+  h+=cr.length?cr.map(function(c){
+      // 複数行の表記(青山龍星)は行ごとに出し、URLはリンクにする
+      return '<div style="margin-bottom:4px">'+String(c).split('\n').map(function(l){
+        return /^https?:\/\//.test(l)?'<a href="'+esc(l)+'" target="_blank" rel="noopener" style="color:var(--accent,#6366F1);word-break:break-all">'+esc(l)+'</a>':esc(l);
+      }).join('<br>')+'</div>';
+    }).join(''):'<div style="opacity:.7">'+(_en?'None':'なし')+'</div>';
   h+='<div style="margin-top:8px;font-size:12px;display:flex;gap:12px;align-items:center"><a href="/legal/credits.html" target="_blank" rel="noopener" style="color:var(--accent,#6366F1)">'+(_en?'All credits':'クレジット一覧')+'</a>'+
      '<button onclick="document.getElementById(\'vv-credit-pop\').remove()" style="margin-left:auto;font-size:12px;padding:2px 10px;border-radius:6px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;cursor:pointer">'+(_en?'Close':'閉じる')+'</button></div>';
   d.innerHTML=h;
@@ -4321,7 +4326,9 @@ function setTTSRate(v){
 // 表記を求めている。音が鳴っている間ずっと見える読み上げバーに、その作品で
 // 使っている声のクレジットを出す。一覧は /legal/credits.html にもある。
 // 表記はライブラリ側の指定どおり(訳さない)。もち子さんだけ CV 併記が必須。
-var _VV_CREDIT_SPECIAL={'もち子さん':'VOICEVOX:もち子(cv 明日葉よもぎ)'};
+// 青山龍星は権利者(ななはぴ/SDPI)の指定どおりの3行表記(2026-12-12 の返信で指定)。改行で行を分ける。
+var _VV_CREDIT_SPECIAL={'もち子さん':'VOICEVOX:もち子(cv 明日葉よもぎ)',
+  '青山龍星':'VOICEVOX「青山龍星」\nCV:みみっく=わんだぁぼっくす（©ななはぴ）\nhttps://www.youtube.com/@mimic_teionvo'};
 function _vvBaseJa(id){
   var n=null;
   try{_VV_SPEAKERS.forEach(function(g){g.items.forEach(function(it){if(it[0]===id)n=it[1];});});}catch(e){}
